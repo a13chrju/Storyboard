@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>react-story</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Define receiveFrameFromUnity globally so the iframe can call it
+      window.receiveFrameFromUnity = function(base64png) {
+        const src = "data:image/png;base64," + base64png;
+        const existing = JSON.parse(localStorage.getItem("frames") || "[]");
+        existing.push(src);
+        localStorage.setItem("frames", JSON.stringify(existing));
+        console.log("Frame saved to localStorage:", src.substring(0, 50) + "...");
+      };
+    </script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

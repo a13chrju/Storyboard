@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Unity WebGL Player</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+
+      width: 100%;
+      height: 100%;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+    .notification {
+      position: fixed;
+      bottom: 120px;
+      right: 120px;
+      background-color: #22c55e;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-weight: 600;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      transform: translateY(1rem);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+      z-index: 1000;
+    }
+    .notification.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="notification" class="notification">Frame Added!</div>
+  <script>
+      // Define receiveFrameFromUnity globally so the iframe can call it
+      window.receiveFrameFromUnity = async function(base64png) {
+        const imageDataUrl = "data:image/png;base64," + base64png;
+        const plan = localStorage.getItem("subscriptionPlan") || "free";
+        const isFreePlan = plan === "free";
+        const existingFrames = JSON.parse(localStorage.getItem("frames_guest") || "[]");
+        const notification = document.getElementById('notification');
+  console.log("Received frame from Unity, storing 1111in localStorage...");
+        if (isFreePlan && existingFrames.length >= 5) {
+          notification.textContent = "Free plan max is 5 cards";
+          notification.style.backgroundColor = "#dc2626";
+          notification.classList.add('visible');
+          if (window.notificationTimeout) clearTimeout(window.notificationTimeout);
+          window.notificationTimeout = setTimeout(() => {
+            notification.classList.remove('visible');
+          }, 2000);
+          return;
+        } else if (!isFreePlan) {
+          notification.textContent = "Frame Added!";
+          notification.style.backgroundColor = "#22c55e";
+          notification.classList.add('visible');
+          if (window.notificationTimeout) clearTimeout(window.notificationTimeout);
+          window.notificationTimeout = setTimeout(() => {
+            notification.classList.remove('visible');
+          }, 2000);
+        }
+
+        console.log("Received frame from Unity, storing in localStorage...");
+
+        const newFrame = {
+          id: Date.now(),
+          title: "Untitled Frame",
+          image_path: imageDataUrl,
+          orderIndex: existingFrames.length,
+          actors: [],
+          notes: "",
+          shotType: ""
+        };
+
+        try {
+          const updatedFrames = [...existingFrames, newFrame];
+          localStorage.setItem("frames_guest", JSON.stringify(updatedFrames));
+          localStorage.setItem("latest_frame", JSON.stringify(newFrame));
+          
+          // Notify parent to pick it up
+          window.parent.postMessage({ type: "frameCaptured", frame: newFrame }, "*");
+          
+          notification.classList.add('visible');
+          
+          if (window.notificationTimeout) clearTimeout(window.notificationTimeout);
+          window.notificationTimeout = setTimeout(() => {
+            notification.classList.remove('visible');
+          }, 2000);
+
+          if (!isFreePlan || localStorage.getItem("jwtToken")) {
+            const token = localStorage.getItem("jwtToken") || "";
+            await fetch('http://localhost:3000/saveFrame', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+              },
+              body: JSON.stringify({ imageUrl: imageDataUrl }),
+            });
+          }
+
+          console.log("Frame stored");
+        } catch (e) {
+          console.error("Storage quota exceeded:", e);
+          alert("Storage full! Unable to save frame.");
+        }
+      };
+    </script>
+  <canvas id="unity-canvas"></canvas>
+  <script src="Build/Render.loader.js"></script>
+  <script>
+    createUnityInstance(document.querySelector("#unity-canvas"), {
+      dataUrl: "Build/Render.data",
+      frameworkUrl: "Build/Render.framework.js",
+      codeUrl: "Build/Render.wasm",
+    }).then(instance => {
+      window.unityInstance = instance;
+    });
+
+    // Unity → React
+    window.sendFrameToParent = function(base64png) {
+      window.parent.postMessage({ type: "frameExport", data: base64png }, "*");
+    };
+
+    // React → Unity
+    window.addEventListener("message", (event) => {
+      if (event.data?.type === "sendFrame") {
+        const payload = event.data.data;
+        if (window.unityInstance?.SendMessage) {
+          window.unityInstance.SendMessage("YourUnityGameObject", "ReceiveFrame", payload);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
