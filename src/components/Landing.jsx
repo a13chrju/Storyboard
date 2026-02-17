@@ -71,7 +71,7 @@ export default function Landing() {
 
             <div className="relative w-full h-[42vh] sm:h-[52vh] overflow-hidden rounded-2xl border border-zinc-700/60 shadow-2xl">
               <video
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover max-w-full"
                 src={myVideo}
                 autoPlay
                 muted
@@ -87,22 +87,24 @@ export default function Landing() {
       {/* Hero Section (Desktop) */}
 
        {/* Hero Section */}
-      <section className="relative h-screen flex items-center justify-center hidden lg:flex">
-         <video
-          className="h-full w-full object-cover"
+      <section className="relative h-screen overflow-hidden hidden lg:flex items-center justify-center">
+        {/* Video as a background layer */}
+        <video
+          className="absolute inset-0 h-full w-full object-cover"
           src={myVideo}
           autoPlay
           muted
           loop
           playsInline
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/40" />
-        
+        {/* High-Contrast Overlay Layer */}
+  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 z-10" />
+
         <div className="relative z-20 max-w-4xl mx-auto px-8 text-center">
-          <h2 className="text-6xl mb-6">
+          <h2 className="text-6xl mb-6 text-shadow-glow">
             Visualize Your Story
           </h2>
-          <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+          <p className="text-xl text-white mb-8 max-w-2xl mx-auto text-shadow-glow">
             Convenient storyboarding tool for filmmakers, directors, and creators. 
             Plan every shot with Speed and bring your vision to life.
           </p>

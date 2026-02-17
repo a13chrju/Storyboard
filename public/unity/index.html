@@ -124,6 +124,10 @@
       dataUrl: "Build/Render.data",
       frameworkUrl: "Build/Render.framework.js",
       codeUrl: "Build/Render.wasm",
+      // Add this specific block below:
+      webglContextAttributes: {
+        preserveDrawingBuffer: true,
+      },
     }).then(instance => {
       window.unityInstance = instance;
     });
